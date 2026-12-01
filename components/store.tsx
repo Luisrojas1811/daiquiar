@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import useSWR from 'swr'
 import { usePathname, useRouter } from 'next/navigation'
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronRight, HelpCircle, Home, Menu, Minus, Sparkles, Plus, Search, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
 import { DEFAULT_CONTENT, type SiteContent } from '@/lib/content'
 import { computeTotals, money } from '@/lib/pricing'
@@ -30,7 +30,10 @@ export function colorImage(product: Product, color: string) { return product.col
 export const transferPercent = (content: SiteContent) => content.payment_transfer_enabled === '1' ? Number(content.payment_transfer_discount) || 0 : 0
 
 type Store = {
-  products: Product[]; categories: Category[]; loading: boolean; content: SiteContent
+  products: Product[]; loading: boolean; content: SiteContent
+  // categories = solo las principales (menú, portada, pie). allCategories incluye subcategorías.
+  categories: Category[]; allCategories: Category[]; subcategoriesOf: (id: number) => Category[]; parentOf: (category: Category) => Category | undefined
+  categoryFamily: (category: Category) => string[]
   cart: CartLine[]; cartLines: (CartLine & { product: Product })[]; subtotal: number; count: number
   add: (product: Product, color: string, size: string, quantity: number) => void; remove: (line: CartLine) => void; changeQuantity: (line: CartLine, delta: number) => void; clearCart: () => void
   zip: string; setZip: (zip: string) => void
@@ -59,10 +62,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const products = useMemo(() => (Array.isArray(remoteProducts) ? remoteProducts : []), [remoteProducts])
   const content = useMemo<SiteContent>(() => ({ ...DEFAULT_CONTENT, ...(remoteContent ?? {}) }), [remoteContent])
-  const categories = useMemo<Category[]>(() => {
-    if (Array.isArray(remoteCategories) && remoteCategories.length) return remoteCategories.filter(c => c.products > 0)
-    return Array.from(new Set(products.map(p => p.category).filter(Boolean))).map((name, i) => ({ id: i, name, slug: slugify(name), image: '', description: '', sortOrder: i, visible: true, products: products.filter(p => p.category === name).length }))
+  // Categorías visibles (si la principal está oculta, sus subcategorías también).
+  const allCategories = useMemo<Category[]>(() => {
+    if (Array.isArray(remoteCategories) && remoteCategories.length) {
+      const ids = new Set(remoteCategories.map(c => c.id))
+      return remoteCategories.filter(c => c.parentId == null || ids.has(c.parentId))
+    }
+    return Array.from(new Set(products.map(p => p.category).filter(Boolean))).map((name, i) => ({ id: i, name, slug: slugify(name), image: '', description: '', sortOrder: i, visible: true, products: products.filter(p => p.category === name).length, parentId: null }))
   }, [remoteCategories, products])
+  const subcategoriesOf = useCallback((id: number) => allCategories.filter(c => c.parentId === id && c.products > 0), [allCategories])
+  const parentOf = useCallback((category: Category) => allCategories.find(c => c.id === category.parentId), [allCategories])
+  // Nombres de la categoría y de sus subcategorías: sirve para listar todos sus productos.
+  const categoryFamily = useCallback((category: Category) => [category.name, ...allCategories.filter(c => c.parentId === category.id).map(c => c.name)], [allCategories])
+  const categories = useMemo(() => allCategories.filter(c => c.parentId == null && (c.products + allCategories.filter(x => x.parentId === c.id).reduce((s, x) => s + x.products, 0)) > 0), [allCategories])
   const cartLines = cart.map(line => ({ ...line, product: products.find(p => p.id === line.id) })).filter(line => line.product) as (CartLine & { product: Product })[]
   const subtotal = cartLines.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
   const count = cartLines.reduce((sum, line) => sum + line.quantity, 0)
@@ -103,7 +115,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ...line, quantity: Math.min(available, Math.max(1, line.quantity + delta)) }
   }))
 
-  return <StoreContext.Provider value={{ products, categories, loading: isLoading && !products.length, content, cart, cartLines, subtotal, count, add, remove, changeQuantity, clearCart: () => setCart([]), cartOpen, setCartOpen, refreshCatalog: () => refreshCatalog(), search, setSearch, zip, setZip }}>{children}</StoreContext.Provider>
+  return <StoreContext.Provider value={{ products, categories, allCategories, subcategoriesOf, parentOf, categoryFamily, loading: isLoading && !products.length, content, cart, cartLines, subtotal, count, add, remove, changeQuantity, clearCart: () => setCart([]), cartOpen, setCartOpen, refreshCatalog: () => refreshCatalog(), search, setSearch, zip, setZip }}>{children}</StoreContext.Provider>
 }
 
 export function InstagramIcon({ size = 22 }: { size?: number }) {
@@ -166,7 +178,7 @@ function Header() {
 // queda montado mientras dura la animación de salida y las opciones aparecen en cascada.
 const MENU_MS = 420
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { categories, content } = useStore()
+  const { categories, content, subcategoriesOf } = useStore()
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
   const [shown, setShown] = useState(false)
@@ -212,7 +224,10 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         {item('/', 'Inicio', <Home size={18} className="text-primary" />)}
         {item('/productos', content.nav_new_label, <Sparkles size={18} className="text-primary" />)}
         <p style={stagger()} className="pt-6 pb-1 text-[11px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Categorías</p>
-        {categories.map(c => item(`/categoria/${c.slug}`, c.name))}
+        {categories.map(c => <div key={c.id}>
+          {item(`/categoria/${c.slug}`, c.name)}
+          {subcategoriesOf(c.id).map(sc => <Link key={sc.id} href={`/categoria/${sc.slug}`} onClick={onClose} style={stagger()} className={`flex items-center gap-2 border-b border-border/60 py-3 pl-5 text-sm font-medium tracking-wide ${pathname === `/categoria/${sc.slug}` ? 'text-primary' : 'text-foreground/75 hover:text-primary'}`}><span className="h-px w-3 bg-current opacity-40" />{sc.name}</Link>)}
+        </div>)}
         <p style={stagger()} className="pt-6 pb-1 text-[11px] font-bold uppercase tracking-[0.3em] text-muted-foreground">Ayuda</p>
         {item('/ayuda', 'Envíos, pagos y cambios', <HelpCircle size={18} className="text-primary" />)}
       </div>

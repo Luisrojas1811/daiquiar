@@ -7,6 +7,7 @@ ALTER TABLE categories ADD COLUMN IF NOT EXISTS image TEXT;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS description TEXT;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS visible BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_id INTEGER REFERENCES categories(id) ON DELETE SET NULL; -- subcategorías (un solo nivel)
 
 -- Productos: publicado/oculto, destacado, código interno y fecha de actualización.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true;

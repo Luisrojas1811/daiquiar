@@ -16,7 +16,7 @@ const SORTS = [
 ]
 
 // Listado con filtros (talle, precio, disponibilidad) y orden, como en una tienda Tiendanube.
-export function Catalog({ products, title, description, breadcrumb, initialQuery = '' }: { products: Product[]; title: string; description?: string; breadcrumb?: { href: string; label: string }[]; initialQuery?: string }) {
+export function Catalog({ products, title, description, breadcrumb, initialQuery = '', subnav }: { subnav?: React.ReactNode; products: Product[]; title: string; description?: string; breadcrumb?: { href: string; label: string }[]; initialQuery?: string }) {
   const { loading, content } = useStore()
   const [sort, setSort] = useState('new')
   const [sizes, setSizes] = useState<string[]>([])
@@ -53,7 +53,7 @@ export function Catalog({ products, title, description, breadcrumb, initialQuery
 
   return <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
     {breadcrumb && <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{breadcrumb.map((b, i) => <span key={b.href} className="flex items-center gap-1.5">{i > 0 && <span>/</span>}<Link href={b.href} className="hover:text-primary">{b.label}</Link></span>)}<span>/</span><span className="text-foreground">{title}</span></nav>}
-    <div className="mb-8"><h1 className="font-display text-4xl font-semibold text-primary md:text-5xl">{title}</h1>{description && <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>}</div>
+    <div className="mb-8"><h1 className="font-display text-4xl font-semibold text-primary md:text-5xl">{title}</h1>{description && <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>}{subnav && <div className="mt-5">{subnav}</div>}</div>
     <div className="mb-6 flex items-center justify-between gap-3 border-y border-border py-3">
       <button onClick={() => setFiltersOpen(true)} className="flex items-center gap-2 text-sm font-semibold lg:hidden"><SlidersHorizontal size={16} />Filtrar{activeFilters > 0 && ` (${activeFilters})`}</button>
       <p className="hidden text-sm text-muted-foreground lg:block">{list.length} producto(s)</p>

@@ -173,7 +173,9 @@ export function ProductEditor({ product }: { product?: Product }) {
         </Card>
         <Card title="Organización">
           <div className="space-y-4">
-            <Field label="Categoría"><Select value={draft.category} onChange={e => set('category', e.target.value)}>{categories?.map(c => <option key={c.id}>{c.name}</option>)}{draft.category && !categories?.some(c => c.name === draft.category) && <option>{draft.category}</option>}</Select></Field>
+            <Field label="Categoría"><Select value={draft.category} onChange={e => set('category', e.target.value)}>{(categories ?? []).filter(c => c.parentId == null).map(c => { const subs = (categories ?? []).filter(x => x.parentId === c.id); return subs.length
+                ? <optgroup key={c.id} label={c.name}><option value={c.name}>{c.name} (general)</option>{subs.map(x => <option key={x.id} value={x.name}>{c.name} › {x.name}</option>)}</optgroup>
+                : <option key={c.id} value={c.name}>{c.name}</option> })}{draft.category && !categories?.some(c => c.name === draft.category) && <option>{draft.category}</option>}</Select></Field>
             <Field label="Etiqueta" hint="Ej.: NUEVO, 30% OFF, ÚLTIMOS"><Input value={draft.badge} onChange={e => set('badge', e.target.value)} /></Field>
             <Field label="Código interno (SKU)" hint="Opcional, solo lo ves vos."><Input value={draft.sku} onChange={e => set('sku', e.target.value)} /></Field>
           </div>

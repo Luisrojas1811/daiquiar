@@ -29,7 +29,7 @@ function Accordion({ title, icon, children, open: initial = false }: { title: st
 function ProductView() {
   const { id } = useParams<{ id: string }>()
   const initialColor = useSearchParams().get('color') ?? ''
-  const { products, content, add, loading } = useStore()
+  const { products, content, add, loading, allCategories, parentOf } = useStore()
   const product = products.find(p => p.id === Number(id))
   const [active, setActive] = useState(0)
   const [color, setColor] = useState(initialColor)
@@ -74,7 +74,7 @@ function ProductView() {
 
   return <>
     <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <nav className="mb-5 flex flex-wrap gap-1.5 text-xs uppercase tracking-[0.12em] text-muted-foreground"><Link href="/" className="hover:text-primary">Inicio</Link><span>/</span>{product.category && <><Link href={`/categoria/${slugify(product.category)}`} className="hover:text-primary">{product.category}</Link><span>/</span></>}<span className="text-foreground">{product.name}</span></nav>
+      <nav className="mb-5 flex flex-wrap gap-1.5 text-xs uppercase tracking-[0.12em] text-muted-foreground"><Link href="/" className="hover:text-primary">Inicio</Link><span>/</span>{(() => { const cat = allCategories.find(c => c.name === product.category); const parent = cat ? parentOf(cat) : undefined; return <>{parent && <><Link href={`/categoria/${parent.slug}`} className="hover:text-primary">{parent.name}</Link><span>/</span></>}{product.category && <><Link href={`/categoria/${cat?.slug ?? slugify(product.category)}`} className="hover:text-primary">{product.category}</Link><span>/</span></>}</> })()}<span className="text-foreground">{product.name}</span></nav>
       <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
           {images.length > 1 && <div className="flex gap-2 overflow-x-auto sm:w-20 sm:flex-col">{images.map((url, i) => <button key={url} onClick={() => setActive(i)} className={cn('pop aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg border-2 sm:w-full', i === active ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100')}><img src={url} alt="" className="h-full w-full object-cover" /></button>)}</div>}

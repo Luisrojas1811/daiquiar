@@ -31,7 +31,7 @@ function ProductRail({ products }: { products: Product[] }) {
 }
 
 export default function HomePage() {
-  const { products, categories, content, loading } = useStore()
+  const { products, categories, content, loading, categoryFamily } = useStore()
   const featured = products.filter(p => p.featured)
   const carousel = featured.length ? featured : products.slice(0, 4)
   const latest = products.slice(0, 8)
@@ -59,7 +59,7 @@ export default function HomePage() {
     <section id="categorias" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6">
       <SectionTitle eyebrow={content.categories_eyebrow} title={content.categories_title} />
       <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">{categories.map(category => {
-        const cover = category.image || productImages(products.find(p => p.category === category.name) ?? ({ images: [], image: '' } as unknown as Product))[0] || EMPTY_IMAGE
+        const cover = category.image || productImages(products.find(p => categoryFamily(category).includes(p.category)) ?? ({ images: [], image: '' } as unknown as Product))[0] || EMPTY_IMAGE
         return <Link key={category.id} href={`/categoria/${category.slug}`} className="lift group relative aspect-[3/4] w-[72%] shrink-0 snap-start overflow-hidden rounded-3xl bg-secondary hover:shadow-2xl sm:w-auto">
           <img src={cover} alt={category.name} className="absolute inset-0 h-full w-full object-cover object-[50%_15%] transition duration-700 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#351719]/85 via-[#351719]/10 to-transparent" />

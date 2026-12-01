@@ -6,6 +6,6 @@ export type Product = {
   description: string; sizes: string[]; sizeStock: Record<string, number>; stock: number; lowStockThreshold: number
   colors: ColorOption[]; active?: boolean; featured?: boolean; sku?: string; createdAt?: string
 }
-export type Category = { id: number; name: string; slug: string; image: string; description: string; sortOrder: number; visible: boolean; products: number }
+export type Category = { id: number; name: string; slug: string; image: string; description: string; sortOrder: number; visible: boolean; products: number; parentId: number | null }
 
 export const productTotalStock = (product: Product) => totalStock(product)
