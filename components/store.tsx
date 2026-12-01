@@ -278,7 +278,7 @@ function CartDrawer() {
           <div className="flex justify-between text-sm"><span>Subtotal (sin envío)</span><span className="font-semibold">{money(subtotal)}</span></div>
           {transfer > 0 && <p className="mt-1 text-right text-xs text-primary">{money(subtotal * (1 - transfer / 100))} con transferencia</p>}
           <p className="mt-1 text-xs text-muted-foreground">El envío y el cupón se aplican en el siguiente paso.</p>
-          <button onClick={() => { setCartOpen(false); router.push('/checkout') }} className="pop shine mt-4 w-full rounded-full bg-primary py-3.5 text-sm font-bold uppercase tracking-wider text-primary-foreground">Iniciar compra</button>
+          <Link href="/checkout" onClick={() => setCartOpen(false)} className="pop shine mt-4 block w-full rounded-full bg-primary py-3.5 text-center text-sm font-bold uppercase tracking-wider text-primary-foreground">Iniciar compra</Link>
           <button onClick={() => setCartOpen(false)} className="mt-2 w-full py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline">Ver más productos</button>
         </div>
       </>}
@@ -292,7 +292,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const checkout = pathname.startsWith('/checkout')
   // Cada página nueva arranca desde arriba (antes quedaba a la altura de la página anterior,
   // por ejemplo "Descubrir" llevaba al pie de "Ver todo"). Si el link trae un #ancla, se respeta.
-  useEffect(() => { if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname])
+  useEffect(() => { try { if (!window.location.hash) window.scrollTo(0, 0) } catch {} }, [pathname])
   // En el checkout se ocultan menú y footer para que la clienta no se distraiga (igual que Tiendanube).
   if (checkout) return <main className="min-h-screen bg-background text-foreground">{children}</main>
   return <main className="min-h-screen bg-background text-foreground">
