@@ -140,10 +140,11 @@ export const CONTENT_FIELDS: ContentField[] = [
 
   // Envíos
   { key: 'shipping_free_from', group: G[10], type: 'number', label: 'Envío gratis desde ($)', default: '100000', hint: 'Si el subtotal llega a este monto, el envío es gratis. Poné 0 para desactivarlo.' },
-  { key: 'shipping_caba_enabled', group: G[10], type: 'toggle', label: 'Ofrecer envío en moto (solo CABA y GBA)', default: '1', hint: 'Se ofrece solo si el código postal es de CABA o GBA.' },
+  { key: 'shipping_caba_enabled', group: G[10], type: 'toggle', label: 'Ofrecer envío en moto', default: '1', hint: 'Se ofrece solo si el código postal de la clienta está en la lista de abajo.' },
+  { key: 'shipping_moto_zips', group: G[10], type: 'textarea', label: 'Moto · códigos postales donde llega', default: '1802-1806, 1822-1856, 1870-1889', hint: 'Por defecto: zona sur del GBA (Avellaneda, Lanús, Lomas de Zamora, Quilmes, Berazategui, Florencio Varela, Almirante Brown, Esteban Echeverría y Ezeiza). Podés poner rangos (1870-1889) o códigos sueltos (1414), separados por coma. Para sumar todo CABA agregá 1000-1499.' },
   { key: 'shipping_caba_label', group: G[10], type: 'text', label: 'Moto · nombre', default: 'Moto · llega en 24/48 h' },
-  { key: 'shipping_moto_caba_cost', group: G[10], type: 'number', label: 'Moto · costo en CABA ($)', default: '4500' },
-  { key: 'shipping_moto_amba_cost', group: G[10], type: 'number', label: 'Moto · costo en GBA ($)', default: '6500' },
+  { key: 'shipping_moto_caba_cost', group: G[10], type: 'number', label: 'Moto · costo en CABA ($)', default: '4500', hint: 'Solo se usa si en la lista sumás códigos de CABA.' },
+  { key: 'shipping_moto_amba_cost', group: G[10], type: 'number', label: 'Moto · costo en GBA / zona sur ($)', default: '6500' },
   { key: 'shipping_country_enabled', group: G[10], type: 'toggle', label: 'Ofrecer Correo Argentino', default: '1' },
   { key: 'shipping_country_label', group: G[10], type: 'text', label: 'Correo · nombre', default: 'Correo Argentino a domicilio' },
   { key: 'shipping_zone_caba', group: G[10], type: 'number', label: 'Correo · CABA ($)', default: '6000', hint: 'Códigos postales 1000 a 1499.' },

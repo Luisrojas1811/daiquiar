@@ -1,5 +1,5 @@
 import type { SiteContent } from '@/lib/content'
-import { zoneForZip, type Zone } from '@/lib/shipping-zones'
+import { zipDigits, zoneForZip, type Zone } from '@/lib/shipping-zones'
 
 // Cálculo único de totales: lo usan la tienda (para mostrar) y el servidor (para guardar).
 export type ShippingMethod = 'caba' | 'country' | 'pickup'   // caba = moto · country = Correo Argentino · pickup = retiro
@@ -13,11 +13,22 @@ const on = (value: string | undefined) => value === '1'
 export const SHIPPING_NAMES: Record<string, string> = { caba: 'Moto', country: 'Correo Argentino', pickup: 'Retiro' }
 export const PAYMENT_NAMES: Record<string, string> = { transfer: 'Transferencia', cash: 'Efectivo' }
 
+// ¿El CP está en la lista de la moto? Acepta "1870-1889, 1414" (rangos o códigos sueltos).
+export function zipInList(zip: string, list: string | undefined) {
+  const n = zipDigits(zip)
+  if (n === null) return false
+  return String(list ?? '').split(/[,;\n]+/).map(part => part.trim()).filter(Boolean).some(part => {
+    const [from, to] = part.split('-').map(x => Number(x.replace(/\D/g, '')))
+    return to ? n >= from && n <= to : n === from
+  })
+}
+
 // Opciones de envío para un código postal. Sin CP, el costo queda en null ("ingresá tu CP").
 export function shippingOptions(content: SiteContent, zip = ''): ShippingOption[] {
   const zone: Zone | null = zoneForZip(zip)
   const hasZip = Boolean(zip.trim())
-  const moto: ShippingOption = { id: 'caba', label: content.shipping_caba_label, cost: zone === 'caba' ? num(content.shipping_moto_caba_cost) : zone === 'amba' ? num(content.shipping_moto_amba_cost) : null, enabled: on(content.shipping_caba_enabled) && (!hasZip || zone === 'caba' || zone === 'amba') }
+  const motoCovers = zipInList(zip, content.shipping_moto_zips)
+  const moto: ShippingOption = { id: 'caba', label: content.shipping_caba_label, cost: zone && motoCovers ? num(zone === 'caba' ? content.shipping_moto_caba_cost : content.shipping_moto_amba_cost) : null, enabled: on(content.shipping_caba_enabled) && (!hasZip || motoCovers) }
   const correo: ShippingOption = { id: 'country', label: content.shipping_country_label, cost: zone ? num(content[`shipping_zone_${zone}`]) : null, enabled: on(content.shipping_country_enabled) && (!hasZip || Boolean(zone)) }
   const pickup: ShippingOption = { id: 'pickup', label: content.shipping_pickup_label, cost: 0, enabled: on(content.shipping_pickup_enabled) }
   return [moto, correo, pickup].filter(option => option.enabled)
